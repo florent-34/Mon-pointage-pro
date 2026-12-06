@@ -1,5 +1,4 @@
-
-const CACHE = "mon-pointage-pro-cache-v2";
+const CACHE = "mon-pointage-pro-cache-v3";
 
 const ASSETS = [
   "./",
@@ -7,8 +6,8 @@ const ASSETS = [
   "./style.css",
   "./app.js",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png"
+  "./icon-192-new.png",
+  "./icon-512-new.png"
 ];
 
 self.addEventListener("install", event => {
