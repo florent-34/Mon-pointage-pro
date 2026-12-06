@@ -10,6 +10,42 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="style.css">
   <title>Mon Pointage Pro</title>
+
+  <style>
+    .estimate-panel summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      list-style: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .estimate-panel summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .estimate-panel summary h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .estimate-panel summary::after {
+      content: "⌄";
+      font-size: 23px;
+      color: #718096;
+      line-height: 1;
+    }
+
+    .estimate-panel[open] summary::after {
+      content: "⌃";
+    }
+
+    .estimate-panel #estimate {
+      margin-bottom: 0;
+      margin-top: 15px;
+    }
+  </style>
 </head>
 <body>
 <header>
@@ -53,10 +89,12 @@
       <p class="hint">Les 4 heures fixes sont séparées des heures que tu saisis chaque jour.</p>
     </article>
 
-    <article class="panel">
-      <h3>Estimation de rémunération</h3>
+    <details class="panel estimate-panel">
+      <summary>
+        <h3>Estimation de rémunération</h3>
+      </summary>
       <p id="estimate">Ajoute éventuellement ton taux horaire brut dans Réglages pour afficher une estimation indicative.</p>
-    </article>
+    </details>
 
     <h3>Dernières journées</h3>
     <div id="recent-list" class="entry-list"></div>
