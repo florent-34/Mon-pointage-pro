@@ -156,9 +156,15 @@
     </article>
 
     <article class="panel">
-      <h3>Sauvegarde</h3>
-      <button class="primary" id="export-data">Télécharger tous mes pointages en PDF</button>
-      <p class="hint">Les données sont conservées dans le stockage local de ce navigateur. Pense à exporter régulièrement une sauvegarde.</p>
+      <h3>Sauvegarder mes pointages</h3>
+      <button class="primary" id="export-json">Créer une sauvegarde complète</button>
+      <p class="hint">Le fichier JSON contient toutes tes journées et ton taux horaire. C'est ce fichier qui permet de restaurer tes données.</p>
+      <button class="secondary" id="import-json" style="width:100%;margin-top:10px">Restaurer une sauvegarde</button>
+      <input id="backup-file" type="file" accept=".json,application/json" style="display:none">
+      <hr style="margin:16px 0;border:0;border-top:1px solid #dce3eb">
+      <h3>Exporter en PDF</h3>
+      <button class="secondary" id="export-data">Télécharger tous mes pointages en PDF</button>
+      <p class="hint">Le PDF sert à consulter ou imprimer tes pointages. Le fichier JSON sert à les récupérer dans l'application.</p>
     </article>
   </section>
 </main>
