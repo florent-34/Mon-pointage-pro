@@ -304,7 +304,6 @@ $("export-data").onclick = () => {
   doc.save("Sauvegarde-tous-mes-pointages.pdf");
 };
   
-};
 
 // EXPORT PDF DE LA PÉRIODE VALGO
 $("export-period-pdf").addEventListener("click", exportPeriodPDF);
