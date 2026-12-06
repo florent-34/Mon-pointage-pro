@@ -136,6 +136,7 @@ function entryHTML(e){
     <small>
       ${safe(e.site || "Chantier non renseigné")}<br>
       ${safe(e.start || "—")} – ${safe(e.stop || "—")}
+      · Pause : ${Number(e.breakMinutes) || 0} min
       · ${e.overtime || 0} h sup.
       · ${e.baskets || 0} panier(s)
       · ${e.masks || 0} prime(s) masque
@@ -179,7 +180,6 @@ function openForm(id = null){
   $("site").value = e?.site || "";
   $("start").value = e?.start || "";
   $("stop").value = e?.stop || "";
-  breakMinutes: Math.max(0, Number($("breakMinutes").value) || 0),
   $("breakMinutes").value = e?.breakMinutes ?? 0;
   $("overtime").value = e?.overtime ?? "";
   $("baskets").value = e?.baskets ?? 0;
@@ -203,6 +203,7 @@ $("entry-form").addEventListener("submit", ev => {
     site: $("site").value.trim(),
     start: $("start").value,
     stop: $("stop").value,
+    breakMinutes: Math.max(0, Number($("breakMinutes").value) || 0),
     overtime: +$("overtime").value || 0,
     baskets: +$("baskets").value || 0,
     masks: +$("masks").value || 0,
@@ -273,7 +274,7 @@ $("export-data").onclick = () => {
   y += 10;
 
   sorted.forEach(e => {
-    checkPage(36);
+    checkPage(42);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
@@ -283,6 +284,9 @@ $("export-data").onclick = () => {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.text(`Horaires : ${e.start || "-"} a ${e.stop || "-"}`, 18, y);
+    y += 6;
+
+    doc.text(`Pause repas : ${Number(e.breakMinutes) || 0} minutes`, 18, y);
     y += 6;
 
     doc.text(`Heures supplementaires : ${Number(e.overtime) || 0} h`, 18, y);
@@ -305,7 +309,6 @@ $("export-data").onclick = () => {
 
   doc.save("Sauvegarde-tous-mes-pointages.pdf");
 };
-  
 
 // EXPORT PDF DE LA PÉRIODE VALGO
 $("export-period-pdf").addEventListener("click", exportPeriodPDF);
@@ -340,27 +343,36 @@ function exportPeriodPDF() {
   function totalsFor(from, to) {
     const list = entries.filter(e => e.date >= from && e.date <= to);
     let minutes = 0, breakMinutes = 0, baskets = 0, masks = 0, travel = 0;
+
     list.forEach(e => {
+      const pause = Math.max(0, Number(e.breakMinutes) || 0);
+      breakMinutes += pause;
+
       if (e.start && e.stop) {
         const a = e.start.split(":").map(Number);
         const b = e.stop.split(":").map(Number);
         let duration = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
         if (duration < 0) duration += 1440;
-        duration = Math.max(0, duration - (Number(e.breakMinutes) || 0));
-minutes += duration;
+        duration = Math.max(0, duration - pause);
+        minutes += duration;
       }
-      breakMinutes += Number(e.breakMinutes) || 0;
+
       baskets += Number(e.baskets) || 0;
       masks += Number(e.masks) || 0;
       if (e.travel === true) travel++;
     });
 
-    return { minutes, baskets, masks, travel };
+    return { minutes, breakMinutes, baskets, masks, travel };
   }
 
   const formatHours = minutes =>
     Math.floor(minutes / 60) + " h " +
     String(minutes % 60).padStart(2, "0");
+
+  const formatPause = minutes =>
+    Math.floor(minutes / 60) > 0
+      ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`
+      : `${minutes} min`;
 
   const weeks = [];
   let cursor = start;
@@ -415,7 +427,8 @@ minutes += duration;
     y += 9;
 
     doc.setFontSize(10);
-    addLine("Heures travaillees", formatHours(t.minutes));
+    addLine("Heures travaillees (pauses deduites)", formatHours(t.minutes));
+    addLine("Pauses repas", formatPause(t.breakMinutes));
     addLine("Paniers repas", t.baskets);
     addLine("Primes de masque", t.masks);
     addLine("Grands deplacements", t.travel);
@@ -432,7 +445,8 @@ minutes += duration;
   y += 10;
 
   doc.setFontSize(10);
-  addLine("Heures travaillees", formatHours(total.minutes));
+  addLine("Heures travaillees (pauses deduites)", formatHours(total.minutes));
+  addLine("Pauses repas", formatPause(total.breakMinutes));
   addLine("Paniers repas", total.baskets);
   addLine("Primes de masque", total.masks);
   addLine("Grands deplacements", total.travel);
@@ -446,6 +460,7 @@ minutes += duration;
 
   doc.save(`Pointage-VALGO-${start}-${end}.pdf`);
 }
+
 render();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
