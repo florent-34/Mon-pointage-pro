@@ -113,11 +113,13 @@
     <div class="dialog-head"><h2 id="form-title">Nouvelle journée</h2><button type="button" class="close" id="close-dialog" aria-label="Fermer">×</button></div>
     <label for="date">Date</label><input id="date" type="date" required>
     <label for="site">Nom du chantier</label><input id="site" type="text" placeholder="Ex. Chantier Toulouse Centre">
-    <div class="two">
-    <div class="two">
+        <div class="two">
       <div><label for="start">Début du pointage</label><input id="start" type="time"></div>
       <div><label for="stop">Arrêt du pointage</label><input id="stop" type="time"></div>
     </div>
+    <label for="breakMinutes">Durée de la pause repas (minutes)</label>
+    <input id="breakMinutes" type="number" min="0" step="5" value="0" placeholder="Ex. 45">
+    <label for="overtime">Heures supplémentaires effectuées</label><input id="overtime" type="number" min="0" step="0.25" placeholder="0">
     <label for="breakMinutes">Durée de la pause repas (minutes)</label>
     <input id="breakMinutes" type="number" min="0" step="5" value="0" placeholder="Ex. 45">
     <label for="overtime">Heures supplémentaires effectuées</label><input id="overtime" type="number" min="0" step="0.25" placeholder="0">
