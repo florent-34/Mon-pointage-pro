@@ -339,8 +339,7 @@ function exportPeriodPDF() {
 
   function totalsFor(from, to) {
     const list = entries.filter(e => e.date >= from && e.date <= to);
-    let minutes = 0, baskets = 0, masks = 0, travel = 0;
-
+    let minutes = 0, breakMinutes = 0, baskets = 0, masks = 0, travel = 0;
     list.forEach(e => {
       if (e.start && e.stop) {
         const a = e.start.split(":").map(Number);
