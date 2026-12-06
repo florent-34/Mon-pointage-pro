@@ -349,6 +349,7 @@ function exportPeriodPDF() {
         duration = Math.max(0, duration - (Number(e.breakMinutes) || 0));
 minutes += duration;
       }
+      breakMinutes += Number(e.breakMinutes) || 0;
       baskets += Number(e.baskets) || 0;
       masks += Number(e.masks) || 0;
       if (e.travel === true) travel++;
