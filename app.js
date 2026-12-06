@@ -231,10 +231,78 @@ $("payslip").onchange = ev => {
 };
 
 $("export-data").onclick = () => {
-  const blob = new Blob(
-    [JSON.stringify({entries,hourly}, null, 2)],
-    {type:"application/json"}
-  );
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("La bibliotheque PDF n'est pas chargee. Verifie ta connexion Internet.");
+    return;
+  }
+
+  if (!entries.length) {
+    alert("Aucun pointage a exporter.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const dateFR = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+
+  let y = 20;
+
+  const checkPage = (needed = 8) => {
+    if (y + needed > 280) {
+      doc.addPage();
+      y = 20;
+    }
+  };
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("MON POINTAGE PRO", 105, y, { align: "center" });
+  y += 10;
+
+  doc.setFontSize(13);
+  doc.text("SAUVEGARDE DE TOUS LES POINTAGES", 105, y, { align: "center" });
+  y += 12;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.text(`Nombre de journees : ${sorted.length}`, 15, y);
+  y += 10;
+
+  sorted.forEach(e => {
+    checkPage(36);
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.text(`${dateFR(e.date)} - ${String(e.site || "Chantier non renseigne")}`, 15, y);
+    y += 7;
+
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.text(`Horaires : ${e.start || "-"} a ${e.stop || "-"}`, 18, y);
+    y += 6;
+
+    doc.text(`Heures supplementaires : ${Number(e.overtime) || 0} h`, 18, y);
+    y += 6;
+
+    doc.text(`Paniers repas : ${Number(e.baskets) || 0} | Primes masque : ${Number(e.masks) || 0}`, 18, y);
+    y += 6;
+
+    doc.text(`Grand deplacement : ${e.travel ? "Oui" : "Non"}`, 18, y);
+    y += 9;
+  });
+
+  const pages = doc.internal.getNumberOfPages();
+
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(9);
+    doc.text(`Page ${i} / ${pages}`, 195, 287, { align: "right" });
+  }
+
+  doc.save("Sauvegarde-tous-mes-pointages.pdf");
+};
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "sauvegarde-mon-pointage-pro.json";
