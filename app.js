@@ -303,11 +303,7 @@ $("export-data").onclick = () => {
 
   doc.save("Sauvegarde-tous-mes-pointages.pdf");
 };
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "sauvegarde-mon-pointage-pro.json";
-  a.click();
-  URL.revokeObjectURL(a.href);
+  
 };
 
 // EXPORT PDF DE LA PÉRIODE VALGO
