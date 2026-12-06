@@ -69,6 +69,35 @@ function safe(s){
   }[c]));
 }
 
+// CALCUL DES HEURES TRAVAILLÉES PAR JOUR
+function workedMinutes(e){
+  if(!e.start || !e.stop) return null;
+
+  const start = e.start.split(":").map(Number);
+  const stop = e.stop.split(":").map(Number);
+
+  let minutes =
+    (stop[0] * 60 + stop[1]) -
+    (start[0] * 60 + start[1]);
+
+  // Gère également les horaires qui passent après minuit
+  if(minutes < 0) minutes += 1440;
+
+  // Déduction de la pause repas
+  minutes -= Number(e.breakMinutes) || 0;
+
+  return Math.max(0, minutes);
+}
+
+function formatWorkedTime(minutes){
+  if(minutes === null) return "À compléter";
+
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+
+  return `${hours} h ${String(remainingMinutes).padStart(2, "0")}`;
+}
+
 function render(){
   const period = currentPayPeriod();
   const list = periodEntries();
@@ -134,6 +163,8 @@ function render(){
 }
 
 function entryHTML(e){
+  const dailyMinutes = workedMinutes(e);
+
   return `<article class="entry">
     <div class="entry-top">
       <strong>${safe(fmtDate(e.date))}</strong>
@@ -147,6 +178,12 @@ function entryHTML(e){
       · ${e.baskets || 0} panier(s)
       · ${e.masks || 0} prime(s) masque
     </small>
+
+    <div style="margin-top:10px;padding:9px 11px;background:#eef4fa;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span style="font-weight:600">Heures travaillées</span>
+      <strong style="color:#123b67;font-size:16px">${formatWorkedTime(dailyMinutes)}</strong>
+    </div>
+
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="secondary" data-edit="${e.id}" style="padding:8px 12px">Modifier</button>
       <button class="secondary" data-delete="${e.id}" style="padding:8px 12px">Supprimer</button>
@@ -280,7 +317,7 @@ $("export-data").onclick = () => {
   y += 10;
 
   sorted.forEach(e => {
-    checkPage(42);
+    checkPage(48);
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
@@ -293,6 +330,9 @@ $("export-data").onclick = () => {
     y += 6;
 
     doc.text(`Pause repas : ${Number(e.breakMinutes) || 0} minutes`, 18, y);
+    y += 6;
+
+    doc.text(`Heures travaillees : ${formatWorkedTime(workedMinutes(e))}`, 18, y);
     y += 6;
 
     doc.text(`Heures supplementaires : ${Number(e.overtime) || 0} h`, 18, y);
