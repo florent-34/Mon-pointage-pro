@@ -346,7 +346,8 @@ function exportPeriodPDF() {
         const b = e.stop.split(":").map(Number);
         let duration = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
         if (duration < 0) duration += 1440;
-        minutes += duration;
+        duration = Math.max(0, duration - (Number(e.breakMinutes) || 0));
+minutes += duration;
       }
       baskets += Number(e.baskets) || 0;
       masks += Number(e.masks) || 0;
