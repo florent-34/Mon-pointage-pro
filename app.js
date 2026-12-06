@@ -228,8 +228,28 @@ function openForm(id = null){
   $("baskets").value = e?.baskets ?? 0;
   $("masks").value = e?.masks ?? 0;
   $("travel").checked = !!e?.travel;
+  updateOvertimeField();
   $("entry-dialog").showModal();
 }
+
+function updateOvertimeField(){
+  const minutes = workedMinutes({
+    start: $("start").value,
+    stop: $("stop").value,
+    breakMinutes: $("breakMinutes").value
+  });
+
+  // Sans horaires complets, on conserve la valeur déjà enregistrée.
+  if(minutes === null) return;
+
+  const overtimeMinutes = Math.max(0, minutes - 480);
+  $("overtime").value = String(Number((overtimeMinutes / 60).toFixed(4)));
+}
+
+["start", "stop", "breakMinutes"].forEach(id => {
+  $(id).addEventListener("input", updateOvertimeField);
+  $(id).addEventListener("change", updateOvertimeField);
+});
 
 $("quick-add").onclick = () => openForm();
 $("add-entry").onclick = () => openForm();
@@ -247,7 +267,16 @@ $("entry-form").addEventListener("submit", ev => {
     start: $("start").value,
     stop: $("stop").value,
     breakMinutes: Math.max(0, Number($("breakMinutes").value) || 0),
-    overtime: +$("overtime").value || 0,
+    overtime: (() => {
+      const minutes = workedMinutes({
+        start: $("start").value,
+        stop: $("stop").value,
+        breakMinutes: $("breakMinutes").value
+      });
+      return minutes === null
+        ? (+$("overtime").value || 0)
+        : Math.max(0, minutes - 480) / 60;
+    })(),
     baskets: +$("baskets").value || 0,
     masks: +$("masks").value || 0,
     travel: $("travel").checked
