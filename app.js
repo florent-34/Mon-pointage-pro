@@ -333,7 +333,7 @@ $("backup-file").addEventListener("change", ev => {
       const imported = backup.entries.filter(e =>
         e && typeof e === "object" &&
         typeof e.date === "string" &&
-        /^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)
+        /^\d{4}-\d{2}-\d{2}$/.test(e.date)
       );
 
       if (imported.length !== backup.entries.length) {
