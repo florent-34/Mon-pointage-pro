@@ -345,7 +345,8 @@ function exportPeriodPDF() {
       </style>
     </head>
     <body>
-      <button onclick="window.print()">Imprimer / Enregistrer en PDF</button>
+      <button onclick="window.print()">Créer / enregistrer le PDF</button>
+<button onclick="if(window.opener){window.close()}else{window.location.href='https://marcel143.github.io/Mon-pointage-pro/'}">Retour à l’application</button>
       <h1>MON POINTAGE PRO</h1>
       <p>Récapitulatif de la période VALGO<br>
       Du ${dateFR(start)} au ${dateFR(end)}</p>
