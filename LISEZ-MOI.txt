@@ -1,0 +1,20 @@
+MON POINTAGE PRO — PROTOTYPE WEB INSTALLABLE
+
+Cette première version est entièrement en français et comprend :
+- saisie quotidienne : date, chantier, début/arrêt, heures supplémentaires, paniers, primes masque ;
+- une seule case « En grand déplacement » ;
+- contrat affiché : 36 h/semaine et 4 h supplémentaires fixes payées par mois ;
+- taux horaire brut facultatif ;
+- calendrier VALGO 2026 ;
+- stockage local dans le navigateur et export de sauvegarde JSON.
+
+LIMITES À CONNAÎTRE :
+- Le calendrier fourni ne donne pas le début de la période de janvier : il reste « À confirmer ».
+- Les montants des paniers et primes ne sont pas connus et ne sont donc pas calculés.
+- L'import de bulletin permet seulement de choisir un PDF ou une photo : l'analyse automatique n'est pas encore développée.
+- L'estimation de salaire est simplifiée et ne doit pas être considérée comme un calcul de paie exact.
+- Les données restent dans le navigateur de l'appareil. Exporter régulièrement une sauvegarde.
+
+INSTALLATION SUR IPHONE :
+Pour ajouter l'application à l'écran d'accueil, les fichiers doivent d'abord être publiés sur une adresse HTTPS. Ensuite ouvrir cette adresse dans Safari > bouton Partager > Sur l'écran d'accueil.
+Ce ZIP contient les fichiers de l'application ; il ne s'agit pas encore d'une adresse web publique ni d'une app App Store.
