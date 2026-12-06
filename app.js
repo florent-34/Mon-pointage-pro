@@ -246,6 +246,14 @@ $("export-data").onclick = () => {
 $("export-period-pdf").addEventListener("click", exportPeriodPDF);
 
 function exportPeriodPDF() {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("La bibliothèque PDF n'est pas chargée. Vérifie ta connexion Internet.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
   const period = currentPayPeriod();
   if (!period) {
     alert("Aucune période de pointage disponible.");
@@ -255,32 +263,18 @@ function exportPeriodPDF() {
   const start = period.start || "2026-01-01";
   const end = period.end;
 
-  const dateFR = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
+  const dateFR = d => new Date(d + "T12:00:00")
+    .toLocaleDateString("fr-FR");
+
   const addDays = (d, n) => {
     const date = new Date(d + "T12:00:00");
     date.setDate(date.getDate() + n);
     return date.toISOString().slice(0, 10);
   };
 
-  const weeks = [];
-  let cursor = start;
-
-  while (cursor <= end) {
-    const day = new Date(cursor + "T12:00:00").getDay();
-    const daysUntilSunday = day === 0 ? 0 : 7 - day;
-    const weekEnd = addDays(cursor, daysUntilSunday);
-    const clippedEnd = weekEnd > end ? end : weekEnd;
-
-    weeks.push({ start: cursor, end: clippedEnd });
-    cursor = addDays(clippedEnd, 1);
-  }
-
   function totalsFor(from, to) {
     const list = entries.filter(e => e.date >= from && e.date <= to);
-    let minutes = 0;
-    let baskets = 0;
-    let masks = 0;
-    let travel = 0;
+    let minutes = 0, baskets = 0, masks = 0, travel = 0;
 
     list.forEach(e => {
       if (e.start && e.stop) {
@@ -302,71 +296,90 @@ function exportPeriodPDF() {
     Math.floor(minutes / 60) + " h " +
     String(minutes % 60).padStart(2, "0");
 
-  const weekly = weeks.map((w, i) => {
-    const t = totalsFor(w.start, w.end);
-    return `
-      <section>
-        <h2>Semaine ${i + 1} — du ${dateFR(w.start)} au ${dateFR(w.end)}</h2>
-        <table>
-          <tr><td>Heures travaillées</td><td>${formatHours(t.minutes)}</td></tr>
-          <tr><td>Paniers repas</td><td>${t.baskets}</td></tr>
-          <tr><td>Primes de masque</td><td>${t.masks}</td></tr>
-          <tr><td>Grands déplacements</td><td>${t.travel}</td></tr>
-        </table>
-      </section>`;
-  }).join("");
+  const weeks = [];
+  let cursor = start;
 
-  const total = totalsFor(start, end);
+  while (cursor <= end) {
+    const day = new Date(cursor + "T12:00:00").getDay();
+    const weekEnd = addDays(cursor, day === 0 ? 0 : 7 - day);
+    const clippedEnd = weekEnd > end ? end : weekEnd;
 
-  const page = window.open("", "_blank");
-  if (!page) {
-    alert("Autorise l'ouverture de la fenêtre pour créer le PDF.");
-    return;
+    weeks.push({ start: cursor, end: clippedEnd });
+    cursor = addDays(clippedEnd, 1);
   }
 
-  page.document.write(`
-    <!DOCTYPE html>
-    <html lang="fr">
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Pointage VALGO</title>
-      <style>
-        body { font-family: Arial, sans-serif; color: #222; padding: 25px; }
-        h1 { text-align: center; font-size: 23px; }
-        h2 { font-size: 16px; margin-top: 25px; border-bottom: 1px solid #bbb; padding-bottom: 7px; }
-        p { text-align: center; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-        td { border: 1px solid #ccc; padding: 9px; }
-        td:last-child { text-align: right; font-weight: bold; }
-        .total { background: #eee; padding: 12px; margin-top: 25px; }
-        button { padding: 12px 20px; margin: 20px 0; font-size: 16px; }
-        @media print { button { display: none; } body { padding: 0; } }
-      </style>
-    </head>
-    <body>
-      <button onclick="window.print()">Créer / enregistrer le PDF</button>
-<button onclick="if(window.opener){window.close()}else{window.location.href='https://marcel143.github.io/Mon-pointage-pro/'}">Retour à l’application</button>
-      <h1>MON POINTAGE PRO</h1>
-      <p>Récapitulatif de la période VALGO<br>
-      Du ${dateFR(start)} au ${dateFR(end)}</p>
-      ${weekly}
-      <div class="total">
-        <h2>TOTAL DE LA PÉRIODE</h2>
-        <table>
-          <tr><td>Heures travaillées</td><td>${formatHours(total.minutes)}</td></tr>
-          <tr><td>Paniers repas</td><td>${total.baskets}</td></tr>
-          <tr><td>Primes de masque</td><td>${total.masks}</td></tr>
-          <tr><td>Grands déplacements</td><td>${total.travel}</td></tr>
-        </table>
-      </div>
-    </body>
-    </html>
-  `);
+  let y = 20;
 
-  page.document.close();
+  function checkPage() {
+    if (y > 265) {
+      doc.addPage();
+      y = 20;
+    }
+  }
+
+  function addLine(label, value) {
+    checkPage();
+    doc.setFont("helvetica", "normal");
+    doc.text(label, 15, y);
+    doc.setFont("helvetica", "bold");
+    doc.text(String(value), 195, y, { align: "right" });
+    y += 8;
+  }
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(18);
+  doc.text("MON POINTAGE PRO", 105, y, { align: "center" });
+  y += 12;
+
+  doc.setFontSize(12);
+  doc.text("Recapitulatif de la periode VALGO", 105, y, { align: "center" });
+  y += 8;
+
+  doc.setFont("helvetica", "normal");
+  doc.text(`Du ${dateFR(start)} au ${dateFR(end)}`, 105, y, { align: "center" });
+  y += 15;
+
+  weeks.forEach((w, i) => {
+    const t = totalsFor(w.start, w.end);
+    checkPage();
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(`Semaine ${i + 1} - du ${dateFR(w.start)} au ${dateFR(w.end)}`, 15, y);
+    y += 9;
+
+    doc.setFontSize(10);
+    addLine("Heures travaillees", formatHours(t.minutes));
+    addLine("Paniers repas", t.baskets);
+    addLine("Primes de masque", t.masks);
+    addLine("Grands deplacements", t.travel);
+
+    y += 7;
+  });
+
+  const total = totalsFor(start, end);
+  checkPage();
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("TOTAL DE LA PERIODE", 15, y);
+  y += 10;
+
+  doc.setFontSize(10);
+  addLine("Heures travaillees", formatHours(total.minutes));
+  addLine("Paniers repas", total.baskets);
+  addLine("Primes de masque", total.masks);
+  addLine("Grands deplacements", total.travel);
+
+  const pages = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFontSize(9);
+    doc.text(`Page ${i} / ${pages}`, 195, 287, { align: "right" });
+  }
+
+  doc.save(`Pointage-VALGO-${start}-${end}.pdf`);
 }
-
 render();
 
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
