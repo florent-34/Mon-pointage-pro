@@ -179,6 +179,7 @@ function openForm(id = null){
   $("site").value = e?.site || "";
   $("start").value = e?.start || "";
   $("stop").value = e?.stop || "";
+  $("breakMinutes").value = e?.breakMinutes ?? 0;
   $("overtime").value = e?.overtime ?? "";
   $("baskets").value = e?.baskets ?? 0;
   $("masks").value = e?.masks ?? 0;
