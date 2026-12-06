@@ -94,9 +94,15 @@ function render(){
   $("entered-hours").textContent = hrs.toLocaleString("fr-FR") + " h";
   $("expected-hours").textContent = (4 + hrs).toLocaleString("fr-FR") + " h";
 
+  // Estimation du salaire avec toutes les heures supplémentaires à 125 %
   const rate = parseFloat(hourly.replace(",", "."));
+  const guaranteedOvertime = 4 + 33/60;
+  const estimatedGross =
+    (36 * 52 / 12 * rate) +
+    ((guaranteedOvertime + hrs) * rate * 1.25);
+
   $("estimate").textContent = rate > 0
-    ? `Estimation brute très simplifiée : ${((36*52/12 + 4 + hrs)*rate).toLocaleString("fr-FR", {style:"currency", currency:"EUR"})}. Ce montant n'intègre pas les majorations, indemnités ni cotisations.`
+    ? `Estimation brute indicative : ${estimatedGross.toLocaleString("fr-FR", {style:"currency", currency:"EUR"})} (heures supplémentaires majorées à 25 %). Hors indemnités et cotisations.`
     : "Ajoute éventuellement ton taux horaire brut dans Réglages pour afficher une estimation indicative.";
 
   const sorted = [...entries].sort((a,b) => b.date.localeCompare(a.date));
