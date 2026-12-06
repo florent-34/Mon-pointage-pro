@@ -19,9 +19,18 @@ function render(){
  $("recent-list").innerHTML=sorted.slice(0,3).map(entryHTML).join("")||'<p class="hint">Aucune journée enregistrée pour le moment.</p>';
  $("all-entries").innerHTML=sorted.map(entryHTML).join("")||'<p class="hint">Aucun pointage. Appuie sur « Ajouter » pour commencer.</p>';
  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openForm(b.dataset.edit)));
+ document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{
+   const id=b.dataset.delete;
+   const entry=entries.find(x=>x.id===id);
+   if(!entry) return;
+   if(confirm(`Supprimer le pointage du ${fmtDate(entry.date)} ? Cette action est définitive.`)){
+     entries=entries.filter(x=>x.id!==id);
+     save();
+   }
+ }));
 }
-function entryHTML(e){return `<article class="entry"><div class="entry-top"><strong>${safe(fmtDate(e.date))}</strong>${e.travel?'<span class="pill">Grand déplacement</span>':""}</div><small>${safe(e.site||"Chantier non renseigné")}<br>${safe(e.start||"—")} – ${safe(e.stop||"—")} · ${e.overtime||0} h sup. · ${e.baskets||0} panier(s) · ${e.masks||0} prime(s) masque</small><button class="secondary" data-edit="${e.id}" style="margin-top:10px;padding:8px 12px">Modifier</button></article>`}
-function switchTab(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));const titles={home:["Mon suivi","Tes journées, tes heures et tes indemnités au même endroit."],entries:["Mes pointages","Retrouve et modifie tes journées."],calendar:["Calendrier","Périodes de pointage VALGO 2026."],settings:["Réglages","Contrat et préférences."]};$("page-title").textContent=titles[name][0];$("subtitle").textContent=titles[name][1];}
+function entryHTML(e){return `<article class="entry"><div class="entry-top"><strong>${safe(fmtDate(e.date))}</strong>${e.travel?'<span class="pill">Grand déplacement</span>':""}</div><small>${safe(e.site||"Chantier non renseigné")}<br>${safe(e.start||"—")} – ${safe(e.stop||"—")} · ${e.overtime||0} h sup. · ${e.baskets||0} panier(s) · ${e.masks||0} prime(s) masque</small><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="secondary" data-edit="${e.id}" style="padding:8px 12px">Modifier</button><button class="secondary" data-delete="${e.id}" style="padding:8px 12px">Supprimer</button></div></article>`}
+function switchTab(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));const titles={home:["Mon suivi","Tes journées, tes heures et tes indemnités au même endroit."],entries:["Mes pointages","Retrouve, modifie ou supprime tes journées."],calendar:["Calendrier","Périodes de pointage VALGO 2026."],settings:["Réglages","Contrat et préférences."]};$("page-title").textContent=titles[name][0];$("subtitle").textContent=titles[name][1];}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
 function openForm(id=null){editingId=id;const e=entries.find(x=>x.id===id);$("form-title").textContent=e?"Modifier la journée":"Nouvelle journée";$("date").value=e?.date||new Date().toISOString().slice(0,10);$("site").value=e?.site||"";$("start").value=e?.start||"";$("stop").value=e?.stop||"";$("overtime").value=e?.overtime??"";$("baskets").value=e?.baskets??0;$("masks").value=e?.masks??0;$("travel").checked=!!e?.travel;$("entry-dialog").showModal()}
 $("quick-add").onclick=()=>openForm();$("add-entry").onclick=()=>openForm();$("close-dialog").onclick=$("cancel-dialog").onclick=()=>$("entry-dialog").close();
