@@ -292,6 +292,91 @@ $("entry-form").addEventListener("submit", ev => {
   $("entry-dialog").close();
 });
 
+// SAUVEGARDE ET RESTAURATION DES POINTAGES AU FORMAT JSON
+$("export-json").onclick = () => {
+  const backup = {
+    app: "Mon Pointage Pro",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    hourly,
+    entries
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {
+    type: "application/json;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Sauvegarde-Mon-Pointage-Pro.json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  alert("Sauvegarde créée. Garde le fichier JSON dans Fichiers sur ton iPhone.");
+};
+
+$("import-json").onclick = () => $("backup-file").click();
+
+$("backup-file").addEventListener("change", ev => {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(reader.result);
+      if (!backup || !Array.isArray(backup.entries)) {
+        throw new Error("Fichier de sauvegarde invalide.");
+      }
+
+      const imported = backup.entries.filter(e =>
+        e && typeof e === "object" &&
+        typeof e.date === "string" &&
+        /^\\d{4}-\\d{2}-\\d{2}$/.test(e.date)
+      );
+
+      if (imported.length !== backup.entries.length) {
+        throw new Error("Certaines journées du fichier sont invalides.");
+      }
+
+      if (!confirm("Importer " + imported.length + " journée(s) ? Les pointages déjà présents sur cet iPhone seront conservés. Les journées déjà présentes ne seront pas écrasées.")) {
+        ev.target.value = "";
+        return;
+      }
+
+      const knownIds = new Set(entries.map(e => String(e.id)));
+      let added = 0;
+
+      imported.forEach(e => {
+        const copy = { ...e, id: e.id ? String(e.id) : crypto.randomUUID() };
+        if (!knownIds.has(copy.id)) {
+          entries.push(copy);
+          knownIds.add(copy.id);
+          added++;
+        }
+      });
+
+      if (typeof backup.hourly === "string" && !hourly) {
+        hourly = backup.hourly;
+        localStorage.setItem("mpp-hourly", hourly);
+        $("hourly").value = hourly;
+      }
+
+      save();
+      alert(added + " journée(s) restaurée(s). Tes pointages déjà présents ont été conservés.");
+    } catch (error) {
+      alert("Impossible de lire cette sauvegarde : " + error.message);
+    }
+    ev.target.value = "";
+  };
+  reader.onerror = () => {
+    alert("Impossible de lire le fichier sélectionné.");
+    ev.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
 $("save-settings").onclick = () => {
   hourly = $("hourly").value;
   localStorage.setItem("mpp-hourly", hourly);
