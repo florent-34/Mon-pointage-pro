@@ -686,14 +686,14 @@ $("export-data").onclick = () => {
   y += 10;
 
   const columns = [
-    { label: "DATE", x: 16, width: 21 },
-    { label: "CHANTIER / CHEF", x: 38, width: 47 },
-    { label: "HORAIRES / PAUSE", x: 86, width: 31 },
-    { label: "TRAVAILLÉ", x: 118, width: 19 },
-    { label: "H. SUP.", x: 139, width: 14, align: "right" },
-    { label: "PANIERS", x: 155, width: 13, align: "right" },
-    { label: "MASQUE", x: 170, width: 13, align: "right" },
-    { label: "GD", x: 194, width: 6, align: "right" }
+    { label: "DATE", x: 16, width: 20 },
+    { label: "CHANTIER / CHEF", x: 38, width: 42 },
+    { label: "HORAIRES / PAUSE", x: 82, width: 29 },
+    { label: "TRAVAIL", x: 130, width: 18, align: "right" },
+    { label: "H. SUP.", x: 148, width: 15, align: "right" },
+    { label: "PANIERS", x: 166, width: 14, align: "right" },
+    { label: "MASQUE", x: 184, width: 14, align: "right" },
+    { label: "GD", x: 194, width: 8, align: "right" }
   ];
   y = pdfDrawTableHeader(doc, columns, y);
   sorted.forEach((e, index) => {
@@ -784,14 +784,14 @@ function exportPeriodPDF() {
   }
   y = pdfSectionTitle(doc, "DÉTAIL DES JOURNÉES", y);
   const columns = [
-    { label: "DATE", x: 16, width: 22 },
-    { label: "CHANTIER / CHEF", x: 39, width: 53 },
-    { label: "HORAIRES", x: 93, width: 30 },
-    { label: "TRAVAILLÉ", x: 124, width: 20 },
-    { label: "H. SUP.", x: 145, width: 15, align: "right" },
-    { label: "PAN.", x: 163, width: 10, align: "right" },
-    { label: "MASQ.", x: 176, width: 12, align: "right" },
-    { label: "GD", x: 194, width: 6, align: "right" }
+    { label: "DATE", x: 16, width: 20 },
+    { label: "CHANTIER / CHEF", x: 38, width: 42 },
+    { label: "HORAIRES", x: 82, width: 29 },
+    { label: "TRAVAIL", x: 130, width: 18, align: "right" },
+    { label: "H. SUP.", x: 148, width: 15, align: "right" },
+    { label: "PAN.", x: 166, width: 14, align: "right" },
+    { label: "MASQ.", x: 184, width: 14, align: "right" },
+    { label: "GD", x: 194, width: 8, align: "right" }
   ];
   y = pdfDrawTableHeader(doc, columns, y);
   if (!list.length) {
