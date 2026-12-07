@@ -172,7 +172,8 @@ function entryHTML(e){
       ${e.travel ? '<span class="pill">Grand déplacement</span>' : ""}
     </div>
     <small>
-      ${safe(e.site || "Chantier non renseigné")}<br>
+      Chantier : ${safe(e.site || "Non renseigné")}<br>
+      Chef de chantier : ${safe(e.foreman || "Non renseigné")}<br>
       ${safe(e.start || "—")} – ${safe(e.stop || "—")}
       · Pause : ${Number(e.breakMinutes) || 0} min
       · ${e.overtime || 0} h sup.
@@ -222,6 +223,7 @@ function openForm(id = null){
   $("form-title").textContent = e ? "Modifier la journée" : "Nouvelle journée";
   $("date").value = e?.date || new Date().toISOString().slice(0,10);
   $("site").value = e?.site || "";
+  $("foreman").value = e?.foreman || "";
   $("start").value = e?.start || "";
   $("stop").value = e?.stop || "";
   $("breakMinutes").value = e?.breakMinutes ?? 0;
@@ -265,6 +267,7 @@ $("entry-form").addEventListener("submit", ev => {
     id: editingId || crypto.randomUUID(),
     date: $("date").value,
     site: $("site").value.trim(),
+    foreman: $("foreman").value.trim(),
     start: $("start").value,
     stop: $("stop").value,
     breakMinutes: Math.max(0, Number($("breakMinutes").value) || 0),
@@ -441,6 +444,8 @@ $("export-data").onclick = () => {
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
+    doc.text(`Chef de chantier : ${e.foreman || "Non renseigne"}`, 18, y);
+    y += 6;
     doc.text(`Horaires : ${e.start || "-"} a ${e.stop || "-"}`, 18, y);
     y += 6;
 
