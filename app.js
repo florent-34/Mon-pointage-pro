@@ -535,89 +535,169 @@ function initializePayslipComparison() {
 }
 initializePayslipComparison();
 
-$("export-data").onclick = () => {
-  if (!window.jspdf || !window.jspdf.jsPDF) {
-    alert("La bibliotheque PDF n'est pas chargee. Verifie ta connexion Internet.");
-    return;
-  }
-
-  if (!entries.length) {
-    alert("Aucun pointage a exporter.");
-    return;
-  }
-
+// OUTILS COMMUNS POUR DES PDF PROPRES ET HOMOGÈNES
+function createProfessionalPDF(title, subtitle) {
   const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const margin = 14;
 
-  const dateFR = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
-  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
-
-  let y = 20;
-
-  const checkPage = (needed = 8) => {
-    if (y + needed > 280) {
-      doc.addPage();
-      y = 20;
-    }
-  };
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("MON POINTAGE PRO", 105, y, { align: "center" });
-  y += 10;
-
-  doc.setFontSize(13);
-  doc.text("SAUVEGARDE DE TOUS LES POINTAGES", 105, y, { align: "center" });
-  y += 12;
-
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(10);
-  doc.text(`Nombre de journees : ${sorted.length}`, 15, y);
-  y += 10;
-
-  sorted.forEach(e => {
-    checkPage(48);
-
+  function header() {
+    doc.setFillColor(18, 59, 103);
+    doc.rect(0, 0, pageWidth, 34, "F");
+    doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.text(`${dateFR(e.date)} - ${String(e.site || "Chantier non renseigne")}`, 15, y);
-    y += 7;
-
+    doc.setFontSize(9);
+    doc.text("MON POINTAGE PRO", margin, 10);
+    doc.setFontSize(17);
+    doc.text(title, margin, 20);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Chef de chantier : ${e.foreman || "Non renseigne"}`, 18, y);
-    y += 6;
-    doc.text(`Horaires : ${e.start || "-"} a ${e.stop || "-"}`, 18, y);
-    y += 6;
-
-    doc.text(`Pause repas : ${Number(e.breakMinutes) || 0} minutes`, 18, y);
-    y += 6;
-
-    doc.text(`Heures travaillees : ${formatWorkedTime(workedMinutes(e))}`, 18, y);
-    y += 6;
-
-    doc.text(`Heures supplementaires : ${Number(e.overtime) || 0} h`, 18, y);
-    y += 6;
-
-    doc.text(`Paniers repas : ${Number(e.baskets) || 0} | Primes masque : ${Number(e.masks) || 0}`, 18, y);
-    y += 6;
-
-    doc.text(`Grand deplacement : ${e.travel ? "Oui" : "Non"}`, 18, y);
-    y += 9;
-  });
-
-  const pages = doc.internal.getNumberOfPages();
-
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i);
-    doc.setFontSize(9);
-    doc.text(`Page ${i} / ${pages}`, 195, 287, { align: "right" });
+    doc.text(subtitle, margin, 27);
+    doc.setTextColor(35, 48, 62);
   }
 
-  doc.save("Sauvegarde-tous-mes-pointages.pdf");
+  function footer() {
+    const pages = doc.internal.getNumberOfPages();
+    for (let page = 1; page <= pages; page++) {
+      doc.setPage(page);
+      doc.setDrawColor(220, 227, 235);
+      doc.line(margin, 286, pageWidth - margin, 286);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(105, 117, 130);
+      doc.text("Document généré depuis Mon Pointage Pro", margin, 292);
+      doc.text(`Page ${page} / ${pages}`, pageWidth - margin, 292, { align: "right" });
+    }
+  }
+
+  header();
+  return { doc, pageWidth, margin, header, footer };
+}
+
+function pdfSectionTitle(doc, text, y, margin = 14) {
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(18, 59, 103);
+  doc.text(text, margin, y);
+  doc.setDrawColor(210, 220, 231);
+  doc.line(margin, y + 2, 196, y + 2);
+  doc.setTextColor(35, 48, 62);
+  return y + 9;
+}
+
+function pdfDrawTableHeader(doc, columns, y, margin = 14) {
+  doc.setFillColor(231, 238, 246);
+  doc.setDrawColor(215, 224, 234);
+  doc.rect(margin, y - 5, 182, 9, "FD");
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7.5);
+  doc.setTextColor(18, 59, 103);
+  columns.forEach(col => doc.text(col.label, col.x, y, { align: col.align || "left" }));
+  doc.setTextColor(35, 48, 62);
+  return y + 7;
+}
+
+function pdfTableRow(doc, columns, values, y, options = {}) {
+  const margin = options.margin ?? 14;
+  const maxWidth = options.maxWidth ?? 182;
+  const fontSize = options.fontSize ?? 7.3;
+  const lineHeight = options.lineHeight ?? 3.5;
+  const cells = columns.map((col, i) => {
+    const value = String(values[i] ?? "—");
+    return doc.splitTextToSize(value, col.width - 2);
+  });
+  const lines = Math.max(1, ...cells.map(lines => lines.length));
+  const height = Math.max(8, lines * lineHeight + 3);
+  if (y + height > 278) return { y, height, pageBreak: true };
+  if (options.shade) {
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, y - 4.5, maxWidth, height, "F");
+  }
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(fontSize);
+  doc.setTextColor(45, 55, 68);
+  cells.forEach((lines, i) => {
+    const col = columns[i];
+    const x = col.align === "right" ? col.x : col.x;
+    doc.text(lines, x, y, { align: col.align || "left" });
+  });
+  doc.setDrawColor(235, 239, 244);
+  doc.line(margin, y + height - 4, margin + maxWidth, y + height - 4);
+  return { y: y + height, height, pageBreak: false };
+}
+
+function pdfMinutes(value) {
+  return value === null ? "Non saisi" : formatWorkedTime(value);
+}
+
+function pdfPeriodTotals(list) {
+  return list.reduce((totals, e) => {
+    const minutes = workedMinutes(e);
+    if (minutes !== null) totals.worked += minutes;
+    totals.overtime += Math.round((Number(e.overtime) || 0) * 60);
+    totals.breaks += Number(e.breakMinutes) || 0;
+    totals.baskets += Number(e.baskets) || 0;
+    totals.masks += Number(e.masks) || 0;
+    if (e.travel) totals.travel++;
+    return totals;
+  }, { worked: 0, overtime: 0, breaks: 0, baskets: 0, masks: 0, travel: 0 });
+}
+
+// PDF COMPLET : TOUS LES POINTAGES
+$("export-data").onclick = () => {
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("La bibliothèque PDF n'est pas chargée. Vérifie ta connexion Internet.");
+    return;
+  }
+  if (!entries.length) {
+    alert("Aucun pointage à exporter.");
+    return;
+  }
+
+  const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+  const pdf = createProfessionalPDF("RELEVÉ DE POINTAGE", "Historique complet de tes journées enregistrées");
+  const { doc, header, footer, margin } = pdf;
+  let y = 43;
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(75, 88, 102);
+  doc.text(`Édité le ${new Date().toLocaleDateString("fr-FR")}  •  ${sorted.length} journée(s)`, margin, y);
+  y += 10;
+
+  const columns = [
+    { label: "DATE", x: 16, width: 21 },
+    { label: "CHANTIER / CHEF", x: 38, width: 47 },
+    { label: "HORAIRES / PAUSE", x: 86, width: 31 },
+    { label: "TRAVAILLÉ", x: 118, width: 19 },
+    { label: "H. SUP.", x: 139, width: 14, align: "right" },
+    { label: "PANIERS", x: 155, width: 13, align: "right" },
+    { label: "MASQUE", x: 170, width: 13, align: "right" },
+    { label: "GD", x: 194, width: 6, align: "right" }
+  ];
+  y = pdfDrawTableHeader(doc, columns, y);
+  sorted.forEach((e, index) => {
+    const date = new Date(e.date + "T12:00:00").toLocaleDateString("fr-FR");
+    const site = `${e.site || "Chantier non renseigné"}\nChef : ${e.foreman || "Non renseigné"}`;
+    const hours = `${e.start || "—"} – ${e.stop || "—"}\nPause : ${Number(e.breakMinutes) || 0} min`;
+    const values = [date, site, hours, pdfMinutes(workedMinutes(e)), Number(e.overtime || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }), Number(e.baskets) || 0, Number(e.masks) || 0, e.travel ? "Oui" : "Non"];
+    let result = pdfTableRow(doc, columns, values, y, { shade: index % 2 === 1 });
+    if (result.pageBreak) {
+      doc.addPage();
+      header();
+      y = 43;
+      y = pdfDrawTableHeader(doc, columns, y);
+      result = pdfTableRow(doc, columns, values, y, { shade: index % 2 === 1 });
+    }
+    y = result.y;
+  });
+
+  footer();
+  doc.save("Releve-complet-Mon-Pointage-Pro.pdf");
 };
 
-// EXPORT PDF DE LA PÉRIODE VALGO
+// PDF DE LA PÉRIODE VALGO : SYNTHÈSE ET DÉTAIL JOUR PAR JOUR
 $("export-period-pdf").addEventListener("click", exportPeriodPDF);
 
 function exportPeriodPDF() {
@@ -625,146 +705,101 @@ function exportPeriodPDF() {
     alert("La bibliothèque PDF n'est pas chargée. Vérifie ta connexion Internet.");
     return;
   }
-
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF();
-
   const period = currentPayPeriod();
   if (!period) {
-    alert("Aucune période de pointage disponible.");
+    alert("Aucune période de pointage disponible aujourd'hui dans le calendrier VALGO.");
     return;
   }
 
   const start = period.start || "2026-01-01";
   const end = period.end;
+  const list = entries.filter(e => e.date >= start && e.date <= end).sort((a, b) => a.date.localeCompare(b.date));
+  const totals = pdfPeriodTotals(list);
+  const pdf = createProfessionalPDF("RÉCAPITULATIF DE POINTAGE", "Période de paie VALGO");
+  const { doc, header, footer, margin } = pdf;
+  let y = 43;
 
-  const dateFR = d => new Date(d + "T12:00:00")
-    .toLocaleDateString("fr-FR");
-
-  const addDays = (d, n) => {
-    const date = new Date(d + "T12:00:00");
-    date.setDate(date.getDate() + n);
-    return date.toISOString().slice(0, 10);
-  };
-
-  function totalsFor(from, to) {
-    const list = entries.filter(e => e.date >= from && e.date <= to);
-    let minutes = 0, breakMinutes = 0, baskets = 0, masks = 0, travel = 0;
-
-    list.forEach(e => {
-      const pause = Math.max(0, Number(e.breakMinutes) || 0);
-      breakMinutes += pause;
-
-      if (e.start && e.stop) {
-        const a = e.start.split(":").map(Number);
-        const b = e.stop.split(":").map(Number);
-        let duration = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
-        if (duration < 0) duration += 1440;
-        duration = Math.max(0, duration - pause);
-        minutes += duration;
-      }
-
-      baskets += Number(e.baskets) || 0;
-      masks += Number(e.masks) || 0;
-      if (e.travel === true) travel++;
-    });
-
-    return { minutes, breakMinutes, baskets, masks, travel };
-  }
-
-  const formatHours = minutes =>
-    Math.floor(minutes / 60) + " h " +
-    String(minutes % 60).padStart(2, "0");
-
-  const formatPause = minutes =>
-    Math.floor(minutes / 60) > 0
-      ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`
-      : `${minutes} min`;
-
-  const weeks = [];
-  let cursor = start;
-
-  while (cursor <= end) {
-    const day = new Date(cursor + "T12:00:00").getDay();
-    const weekEnd = addDays(cursor, day === 0 ? 0 : 7 - day);
-    const clippedEnd = weekEnd > end ? end : weekEnd;
-
-    weeks.push({ start: cursor, end: clippedEnd });
-    cursor = addDays(clippedEnd, 1);
-  }
-
-  let y = 20;
-
-  function checkPage() {
-    if (y > 265) {
-      doc.addPage();
-      y = 20;
-    }
-  }
-
-  function addLine(label, value) {
-    checkPage();
-    doc.setFont("helvetica", "normal");
-    doc.text(label, 15, y);
-    doc.setFont("helvetica", "bold");
-    doc.text(String(value), 195, y, { align: "right" });
-    y += 8;
-  }
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(18);
-  doc.text("MON POINTAGE PRO", 105, y, { align: "center" });
-  y += 12;
-
-  doc.setFontSize(12);
-  doc.text("Recapitulatif de la periode VALGO", 105, y, { align: "center" });
-  y += 8;
-
+  const dateFR = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR");
   doc.setFont("helvetica", "normal");
-  doc.text(`Du ${dateFR(start)} au ${dateFR(end)}`, 105, y, { align: "center" });
-  y += 15;
-
-  weeks.forEach((w, i) => {
-    const t = totalsFor(w.start, w.end);
-    checkPage();
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(12);
-    doc.text(`Semaine ${i + 1} - du ${dateFR(w.start)} au ${dateFR(w.end)}`, 15, y);
-    y += 9;
-
-    doc.setFontSize(10);
-    addLine("Heures travaillees (pauses deduites)", formatHours(t.minutes));
-    addLine("Pauses repas", formatPause(t.breakMinutes));
-    addLine("Paniers repas", t.baskets);
-    addLine("Primes de masque", t.masks);
-    addLine("Grands deplacements", t.travel);
-
-    y += 7;
-  });
-
-  const total = totalsFor(start, end);
-  checkPage();
-
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("TOTAL DE LA PERIODE", 15, y);
+  doc.setFontSize(9);
+  doc.setTextColor(75, 88, 102);
+  doc.text(`Du ${dateFR(start)} au ${dateFR(end)}  •  ${list.length} journée(s) saisie(s)`, margin, y);
   y += 10;
 
-  doc.setFontSize(10);
-  addLine("Heures travaillees (pauses deduites)", formatHours(total.minutes));
-  addLine("Pauses repas", formatPause(total.breakMinutes));
-  addLine("Paniers repas", total.baskets);
-  addLine("Primes de masque", total.masks);
-  addLine("Grands deplacements", total.travel);
-
-  const pages = doc.internal.getNumberOfPages();
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i);
+  y = pdfSectionTitle(doc, "SYNTHÈSE DE LA PÉRIODE", y);
+  const summary = [
+    ["Heures travaillées", formatWorkedTime(totals.worked)],
+    ["Heures supplémentaires saisies", formatWorkedTime(totals.overtime)],
+    ["Heures fixes mensuelles", "4 h 33"],
+    ["Total heures supplémentaires à retrouver", formatWorkedTime(273 + totals.overtime)],
+    ["Paniers repas", totals.baskets],
+    ["Primes de port de masque", totals.masks],
+    ["Jours de grand déplacement", totals.travel],
+    ["Pauses repas cumulées", `${totals.breaks} min`]
+  ];
+  summary.forEach((item, index) => {
+    if (y > 270) {
+      doc.addPage();
+      header();
+      y = 43;
+    }
+    if (index % 2 === 0) {
+      doc.setFillColor(248, 250, 252);
+      doc.rect(margin, y - 4.5, 182, 8, "F");
+    }
+    doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
-    doc.text(`Page ${i} / ${pages}`, 195, 287, { align: "right" });
+    doc.setTextColor(65, 77, 91);
+    doc.text(item[0], margin + 2, y);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(18, 59, 103);
+    doc.text(String(item[1]), 194, y, { align: "right" });
+    y += 8;
+  });
+
+  y += 7;
+  if (y > 265) {
+    doc.addPage();
+    header();
+    y = 43;
+  }
+  y = pdfSectionTitle(doc, "DÉTAIL DES JOURNÉES", y);
+  const columns = [
+    { label: "DATE", x: 16, width: 22 },
+    { label: "CHANTIER / CHEF", x: 39, width: 53 },
+    { label: "HORAIRES", x: 93, width: 30 },
+    { label: "TRAVAILLÉ", x: 124, width: 20 },
+    { label: "H. SUP.", x: 145, width: 15, align: "right" },
+    { label: "PAN.", x: 163, width: 10, align: "right" },
+    { label: "MASQ.", x: 176, width: 12, align: "right" },
+    { label: "GD", x: 194, width: 6, align: "right" }
+  ];
+  y = pdfDrawTableHeader(doc, columns, y);
+  if (!list.length) {
+    doc.setFont("helvetica", "italic");
+    doc.setFontSize(9);
+    doc.setTextColor(105, 117, 130);
+    doc.text("Aucun pointage enregistré sur cette période.", margin, y + 3);
+  } else {
+    list.forEach((e, index) => {
+      const date = dateFR(e.date);
+      const site = `${e.site || "Chantier non renseigné"}\nChef : ${e.foreman || "Non renseigné"}`;
+      const hours = `${e.start || "—"} – ${e.stop || "—"}`;
+      const values = [date, site, hours, pdfMinutes(workedMinutes(e)), Number(e.overtime || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }), Number(e.baskets) || 0, Number(e.masks) || 0, e.travel ? "Oui" : "Non"];
+      let result = pdfTableRow(doc, columns, values, y, { shade: index % 2 === 1 });
+      if (result.pageBreak) {
+        doc.addPage();
+        header();
+        y = 43;
+        y = pdfSectionTitle(doc, "DÉTAIL DES JOURNÉES (SUITE)", y);
+        y = pdfDrawTableHeader(doc, columns, y);
+        result = pdfTableRow(doc, columns, values, y, { shade: index % 2 === 1 });
+      }
+      y = result.y;
+    });
   }
 
+  footer();
   doc.save(`Pointage-VALGO-${start}-${end}.pdf`);
 }
 
