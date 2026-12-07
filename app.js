@@ -394,6 +394,145 @@ $("payslip").onchange = ev => {
     : "Aucun fichier sélectionné.";
 };
 
+// COMPARAISON DES QUANTITÉS POINTÉES AVEC LE BULLETIN DE SALAIRE
+const PAYSLIP_CHECKS_KEY = "mpp-payslip-checks-v1";
+let payslipChecks = {};
+try {
+  payslipChecks = JSON.parse(localStorage.getItem(PAYSLIP_CHECKS_KEY) || "{}") || {};
+} catch (_) {
+  payslipChecks = {};
+}
+
+function comparisonPeriodKey(period) {
+  return `${period.start || "2026-01-01"}|${period.end}`;
+}
+
+function selectedComparisonPeriod() {
+  const index = Number($("compare-period").value);
+  return PAY_PERIODS[index] || currentPayPeriod() || PAY_PERIODS[0];
+}
+
+function comparisonExpected(period) {
+  const start = period.start || "2026-01-01";
+  const list = entries.filter(e => e.date >= start && e.date <= period.end);
+  const overtimeMinutes = 273 + list.reduce((sum, e) =>
+    sum + Math.round((Number(e.overtime) || 0) * 60), 0);
+  return {
+    overtimeMinutes,
+    baskets: list.reduce((sum, e) => sum + (Number(e.baskets) || 0), 0),
+    masks: list.reduce((sum, e) => sum + (Number(e.masks) || 0), 0),
+    travel: list.filter(e => e.travel === true).length
+  };
+}
+
+function formatComparisonHours(minutes) {
+  const sign = minutes < 0 ? "-" : "";
+  const value = Math.abs(Math.round(minutes));
+  return `${sign}${Math.floor(value / 60)} h ${String(value % 60).padStart(2, "0")}`;
+}
+
+function parseDecimalHours(value) {
+  const normalized = String(value ?? "").trim().replace(",", ".");
+  if (!normalized) return null;
+  const number = Number(normalized);
+  return Number.isFinite(number) && number >= 0 ? Math.round(number * 60) : NaN;
+}
+
+function loadPayslipCheck() {
+  const period = selectedComparisonPeriod();
+  const key = comparisonPeriodKey(period);
+  const saved = payslipChecks[key] || {};
+  $("paid-overtime").value = saved.overtime ?? "";
+  $("paid-baskets").value = saved.baskets ?? "";
+  $("paid-masks").value = saved.masks ?? "";
+  $("paid-travel").value = saved.travel ?? "";
+  $("compare-results").innerHTML = '<p class="hint">Saisis les quantités réellement payées, puis appuie sur « Comparer avec mes pointages ».</p>';
+  updateComparisonExpected();
+}
+
+function updateComparisonExpected() {
+  const period = selectedComparisonPeriod();
+  const expected = comparisonExpected(period);
+  $("compare-expected-hours").textContent = formatComparisonHours(expected.overtimeMinutes);
+  $("compare-expected-baskets").textContent = expected.baskets;
+  $("compare-expected-masks").textContent = expected.masks;
+  $("compare-expected-travel").textContent = expected.travel;
+}
+
+function comparisonRow(label, expected, paid, formatter) {
+  if (paid === null) {
+    return `<div class="comparison-row"><span>${label}</span><b>À renseigner</b></div>`;
+  }
+  const difference = paid - expected;
+  let status = "Conforme";
+  let className = "match";
+  if (difference < 0) {
+    status = `Manquant : ${formatter(Math.abs(difference))}`;
+    className = "missing";
+  } else if (difference > 0) {
+    status = `En plus : ${formatter(difference)}`;
+    className = "extra";
+  }
+  return `<div class="comparison-row"><span>${label}<small>Attendu : ${formatter(expected)} · Payé : ${formatter(paid)}</small></span><b class="${className}">${status}</b></div>`;
+}
+
+function runPayslipComparison() {
+  const period = selectedComparisonPeriod();
+  const key = comparisonPeriodKey(period);
+  const overtime = parseDecimalHours($("paid-overtime").value);
+  const basketsValue = $("paid-baskets").value.trim();
+  const masksValue = $("paid-masks").value.trim();
+  const travelValue = $("paid-travel").value.trim();
+  const parseCount = value => value === "" ? null : (Number.isInteger(Number(value)) && Number(value) >= 0 ? Number(value) : NaN);
+
+  const baskets = parseCount(basketsValue);
+  const masks = parseCount(masksValue);
+  const travel = parseCount(travelValue);
+  if ([overtime, baskets, masks, travel].some(value => Number.isNaN(value))) {
+    alert("Vérifie les quantités saisies : utilise des nombres positifs. Pour les heures, tu peux écrire 4,55.");
+    return;
+  }
+
+  payslipChecks[key] = {
+    overtime: $("paid-overtime").value.trim(),
+    baskets: basketsValue,
+    masks: masksValue,
+    travel: travelValue
+  };
+  localStorage.setItem(PAYSLIP_CHECKS_KEY, JSON.stringify(payslipChecks));
+
+  const expected = comparisonExpected(period);
+  const rows = [
+    comparisonRow("Heures supplémentaires", expected.overtimeMinutes, overtime, formatComparisonHours),
+    comparisonRow("Paniers repas", expected.baskets, baskets, value => String(value)),
+    comparisonRow("Primes de port de masque", expected.masks, masks, value => String(value)),
+    comparisonRow("Jours de grand déplacement", expected.travel, travel, value => String(value))
+  ];
+  const incomplete = [overtime, baskets, masks, travel].some(value => value === null);
+  $("compare-results").innerHTML =
+    '<h3>Résultat de la comparaison</h3>' +
+    `<p class="hint">Période du ${new Date((period.start || "2026-01-01") + "T12:00:00").toLocaleDateString("fr-FR")} au ${new Date(period.end + "T12:00:00").toLocaleDateString("fr-FR")}.</p>` +
+    rows.join("") +
+    (incomplete
+      ? '<p class="hint">Les lignes « À renseigner » ne sont pas encore comparées. Complète-les pour obtenir un bilan complet.</p>'
+      : '<p class="hint">Comparaison enregistrée sur cet iPhone. Vérifie aussi les libellés et les règles de calcul de ton bulletin : cette comparaison porte sur les quantités, pas sur les montants en euros.</p>');
+}
+
+function initializePayslipComparison() {
+  const current = currentPayPeriod();
+  const currentIndex = current ? PAY_PERIODS.indexOf(current) : PAY_PERIODS.length - 1;
+  $("compare-period").innerHTML = PAY_PERIODS.map((period, index) => {
+    const start = period.start || "2026-01-01";
+    const label = `${new Date(start + "T12:00:00").toLocaleDateString("fr-FR")} au ${new Date(period.end + "T12:00:00").toLocaleDateString("fr-FR")}`;
+    return `<option value="${index}">${label}</option>`;
+  }).join("");
+  $("compare-period").value = String(currentIndex);
+  $("compare-period").addEventListener("change", loadPayslipCheck);
+  $("compare-run").addEventListener("click", runPayslipComparison);
+  loadPayslipCheck();
+}
+initializePayslipComparison();
+
 $("export-data").onclick = () => {
   if (!window.jspdf || !window.jspdf.jsPDF) {
     alert("La bibliotheque PDF n'est pas chargee. Verifie ta connexion Internet.");
