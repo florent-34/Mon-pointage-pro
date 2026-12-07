@@ -162,9 +162,6 @@ function render(){
     })
   );
 
-  document.querySelectorAll("[data-duplicate]").forEach(b =>
-    b.addEventListener("click", () => openDuplicateForm(b.dataset.duplicate))
-  );
 }
 
 function entryHTML(e){
@@ -192,7 +189,6 @@ function entryHTML(e){
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="secondary" data-edit="${e.id}" style="padding:8px 12px">Modifier</button>
-      <button class="secondary" data-duplicate="${e.id}" style="padding:8px 12px">Dupliquer</button>
       <button class="secondary" data-delete="${e.id}" style="padding:8px 12px">Supprimer</button>
     </div>
   </article>`;
@@ -240,26 +236,6 @@ function openForm(id = null){
   $("entry-dialog").showModal();
 }
 
-function openDuplicateForm(id){
-  const original = entries.find(x => x.id === id);
-  if(!original) return;
-
-  // Prépare une nouvelle saisie avec les mêmes informations, sans toucher à l'originale.
-  editingId = null;
-  $("form-title").textContent = "Dupliquer une journée";
-  $("date").value = original.date;
-  $("site").value = original.site || "";
-  $("foreman").value = original.foreman || "";
-  $("start").value = original.start || "";
-  $("stop").value = original.stop || "";
-  $("breakMinutes").value = original.breakMinutes ?? 0;
-  $("overtime").value = original.overtime ?? 0;
-  $("baskets").value = original.baskets ?? 0;
-  $("masks").value = original.masks ?? 0;
-  $("travel").checked = !!original.travel;
-  updateOvertimeField();
-  $("entry-dialog").showModal();
-}
 
 function updateOvertimeField(){
   const minutes = workedMinutes({
