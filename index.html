@@ -152,7 +152,32 @@
       <h3>Bulletin de salaire</h3>
       <label class="file-label" for="payslip">Choisir un PDF ou une photo</label>
       <input id="payslip" type="file" accept="application/pdf,image/*">
-      <p id="file-name" class="hint">L'import de fichier est préparé. La lecture automatique et la comparaison seront ajoutées ensuite.</p>
+      <p id="file-name" class="hint">Tu peux joindre ton bulletin pour le conserver pendant cette session. La lecture automatique n'est pas disponible : saisis les montants indiqués sur le bulletin ci-dessous.</p>
+    </article>
+
+    <article class="panel" id="payslip-check-panel">
+      <h3>Vérifier ma fiche de paie</h3>
+      <p class="hint">Compare les quantités de tes pointages avec celles réellement payées. Les 4 h 33 fixes sont ajoutées automatiquement aux heures supplémentaires attendues.</p>
+      <label for="compare-period">Période de paie</label>
+      <select id="compare-period"></select>
+      <div class="line"><span>Heures supplémentaires attendues</span><b id="compare-expected-hours">4 h 33</b></div>
+      <div class="line"><span>Paniers repas attendus</span><b id="compare-expected-baskets">0</b></div>
+      <div class="line"><span>Primes de masque attendues</span><b id="compare-expected-masks">0</b></div>
+      <div class="line"><span>Jours de grand déplacement attendus</span><b id="compare-expected-travel">0</b></div>
+      <hr style="margin:14px 0;border:0;border-top:1px solid #e6ebf0">
+      <h3>Quantités réellement payées</h3>
+      <label for="paid-overtime">Heures supplémentaires payées (heures décimales)</label>
+      <input id="paid-overtime" type="text" inputmode="decimal" placeholder="Ex. 8,55">
+      <label for="paid-baskets">Paniers repas payés</label>
+      <input id="paid-baskets" type="number" min="0" step="1" placeholder="Ex. 18">
+      <label for="paid-masks">Primes de port de masque payées</label>
+      <input id="paid-masks" type="number" min="0" step="1" placeholder="Ex. 12">
+      <label for="paid-travel">Jours de grand déplacement payés</label>
+      <input id="paid-travel" type="number" min="0" step="1" placeholder="Ex. 5">
+      <button class="primary" id="compare-run" style="width:100%;margin-top:16px">Comparer avec mes pointages</button>
+      <div id="compare-results" class="comparison-results" aria-live="polite">
+        <p class="hint">Choisis une période, saisis les quantités payées sur ton bulletin, puis lance la comparaison.</p>
+      </div>
     </article>
 
     <article class="panel">
