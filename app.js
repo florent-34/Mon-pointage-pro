@@ -121,7 +121,8 @@ function render(){
   $("sum-travel").textContent = travel + (travel > 1 ? " jours" : " jour");
 
   $("entered-hours").textContent = hrs.toLocaleString("fr-FR") + " h";
-  $("expected-hours").textContent = (4 + hrs).toLocaleString("fr-FR") + " h";
+  const expectedMinutes = 4 * 60 + 33 + Math.round(hrs * 60);
+  $("expected-hours").textContent = Math.floor(expectedMinutes / 60) + " h " + String(expectedMinutes % 60).padStart(2, "0");
 
   // Estimation du salaire avec toutes les heures supplémentaires à 125 %
   const rate = parseFloat(hourly.replace(",", "."));
