@@ -2,6 +2,25 @@
 const $ = id => document.getElementById(id);
 const STORAGE = "mon-pointage-pro-v1";
 let entries = JSON.parse(localStorage.getItem(STORAGE) || "[]");
+
+// Chaque journée doit posséder un identifiant unique.
+// Cela évite qu'une modification (ex. chef de chantier) touche plusieurs journées.
+{
+  const usedIds = new Set();
+  let repairedIds = false;
+  entries = entries.map(entry => {
+    let id = entry && entry.id != null ? String(entry.id) : "";
+    if (!id || usedIds.has(id)) {
+      id = crypto.randomUUID();
+      repairedIds = true;
+    }
+    usedIds.add(id);
+    return { ...entry, id };
+  });
+  if (repairedIds) {
+    localStorage.setItem(STORAGE, JSON.stringify(entries));
+  }
+}
 let hourly = localStorage.getItem("mpp-hourly") || "";
 let editingId = null;
 $("hourly").value = hourly;
