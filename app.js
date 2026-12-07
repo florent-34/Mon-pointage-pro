@@ -117,6 +117,17 @@ function formatWorkedTime(minutes){
   return `${hours} h ${String(remainingMinutes).padStart(2, "0")}`;
 }
 
+
+function formatBreakDuration(minutes){
+  const value = Math.max(0, Number(minutes) || 0);
+  const hours = Math.floor(value / 60);
+  const remainingMinutes = value % 60;
+  if (hours === 0) return remainingMinutes + " min";
+  return remainingMinutes === 0
+    ? hours + " h"
+    : hours + " h " + String(remainingMinutes).padStart(2, "0");
+}
+
 function render(){
   const period = currentPayPeriod();
   const list = periodEntries();
@@ -195,7 +206,7 @@ function entryHTML(e){
       Chantier : ${safe(e.site || "Non renseigné")}<br>
       Chef de chantier : ${safe(e.foreman || "Non renseigné")}<br>
       ${safe(e.start || "—")} – ${safe(e.stop || "—")}
-      · Pause : ${Number(e.breakMinutes) || 0} min
+      · Pause : ${formatBreakDuration(e.breakMinutes)}
       · ${e.overtime || 0} h sup.
       · ${e.baskets || 0} panier(s)
       · ${e.masks || 0} prime(s) masque
@@ -699,7 +710,7 @@ $("export-data").onclick = () => {
   sorted.forEach((e, index) => {
     const date = new Date(e.date + "T12:00:00").toLocaleDateString("fr-FR");
     const site = `${e.site || "Chantier non renseigné"}\nChef : ${e.foreman || "Non renseigné"}`;
-    const hours = `${e.start || "—"} – ${e.stop || "—"}\nPause : ${Number(e.breakMinutes) || 0} min`;
+    const hours = `${e.start || "—"} – ${e.stop || "—"}\nPause : ${formatBreakDuration(e.breakMinutes)}`;
     const values = [date, site, hours, pdfMinutes(workedMinutes(e)), Number(e.overtime || 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 }), Number(e.baskets) || 0, Number(e.masks) || 0, e.travel ? "Oui" : "Non"];
     let result = pdfTableRow(doc, columns, values, y, { shade: index % 2 === 1 });
     if (result.pageBreak) {
@@ -754,7 +765,7 @@ function exportPeriodPDF() {
     ["Paniers repas", totals.baskets],
     ["Primes de port de masque", totals.masks],
     ["Jours de grand déplacement", totals.travel],
-    ["Pauses repas cumulées", `${totals.breaks} min`]
+    ["Pauses repas cumulées", formatBreakDuration(totals.breaks)]
   ];
   summary.forEach((item, index) => {
     if (y > 270) {
