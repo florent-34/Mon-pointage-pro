@@ -1,4 +1,4 @@
-const CACHE = "mon-pointage-pro-cache-v12";
+const CACHE = "mon-pointage-pro-cache-v13";
 
 const ASSETS = [
   "./",
