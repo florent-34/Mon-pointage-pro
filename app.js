@@ -38,7 +38,19 @@ const PAY_PERIODS = [
   { start: "2026-08-17", end: "2026-09-13" },
   { start: "2026-09-14", end: "2026-10-18" },
   { start: "2026-10-19", end: "2026-11-15" },
-  { start: "2026-11-16", end: "2026-12-13" }
+  { start: "2026-11-16", end: "2026-12-13" },
+  { start: "2026-12-14", end: "2027-01-17" },
+  { start: "2027-01-18", end: "2027-02-14" },
+  { start: "2027-02-15", end: "2027-03-14" },
+  { start: "2027-03-15", end: "2027-04-18" },
+  { start: "2027-04-19", end: "2027-05-16" },
+  { start: "2027-05-17", end: "2027-06-13" },
+  { start: "2027-06-14", end: "2027-07-18" },
+  { start: "2027-07-19", end: "2027-08-15" },
+  { start: "2027-08-16", end: "2027-09-12" },
+  { start: "2027-09-13", end: "2027-10-17" },
+  { start: "2027-10-18", end: "2027-11-14" },
+  { start: "2027-11-15", end: "2027-12-12" }
 ];
 
 function save(){
@@ -46,8 +58,13 @@ function save(){
   render();
 }
 
+function localDateKey(){
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+}
+
 function currentPayPeriod(){
-  const today = new Date().toISOString().slice(0,10);
+  const today = localDateKey();
   return PAY_PERIODS.find(p =>
     (!p.start || today >= p.start) && today <= p.end
   ) || null;
@@ -55,7 +72,7 @@ function currentPayPeriod(){
 
 function periodEntries(){
   const period = currentPayPeriod();
-  if(!period) return monthEntries();
+  if(!period) return [];
   return entries.filter(e =>
     (!period.start || e.date >= period.start) && e.date <= period.end
   );
@@ -137,13 +154,16 @@ function render(){
   const masks = list.reduce((a,e) => a + (+e.masks || 0), 0);
   const travel = list.filter(e => e.travel).length;
 
+  if ($("calendar-periods")) {
+    $("calendar-periods").innerHTML = PAY_PERIODS.map((p, index) => {
+      const start = p.start ? fmtDate(p.start) : "Début non précisé";
+      return `<div class="calendar-row"><b>${index + 1}</b><span>${safe(start)}</span><span>${safe(fmtDate(p.end))}</span></div>`;
+    }).join("");
+  }
+
   $("month-label").textContent = period
-    ? (period.start
-        ? `Période VALGO : ${fmtShort(period.start)} – ${fmtShort(period.end)} 2026`
-        : `Période VALGO jusqu'au ${fmtShort(period.end)} 2026`)
-    : new Date().toLocaleDateString("fr-FR", {
-        month:"long", year:"numeric"
-      });
+    ? `Période VALGO : ${fmtShort(period.start || "2026-01-01")} – ${fmtShort(period.end)} ${new Date(period.end + "T12:00:00").getFullYear()}`
+    : "Aucune période de paie définie pour cette date";
 
   $("sum-hours").textContent = hrs.toLocaleString("fr-FR") + " h";
   $("sum-baskets").textContent = baskets;
@@ -552,7 +572,7 @@ function runPayslipComparison() {
 
 function initializePayslipComparison() {
   const current = currentPayPeriod();
-  const currentIndex = current ? PAY_PERIODS.indexOf(current) : PAY_PERIODS.length - 1;
+  const currentIndex = current ? PAY_PERIODS.indexOf(current) : 0;
   $("compare-period").innerHTML = PAY_PERIODS.map((period, index) => {
     const start = period.start || "2026-01-01";
     const label = `${new Date(start + "T12:00:00").toLocaleDateString("fr-FR")} au ${new Date(period.end + "T12:00:00").toLocaleDateString("fr-FR")}`;
@@ -737,7 +757,7 @@ function exportPeriodPDF() {
   }
   const period = currentPayPeriod();
   if (!period) {
-    alert("Aucune période de pointage disponible aujourd'hui dans le calendrier VALGO.");
+    alert("Aucune période de pointage n'est définie pour aujourd'hui. Vérifie le calendrier VALGO dans Réglages.");
     return;
   }
 
