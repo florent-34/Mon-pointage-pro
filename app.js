@@ -185,11 +185,14 @@ function render(){
     ? `Estimation brute indicative : ${estimatedGross.toLocaleString("fr-FR", {style:"currency", currency:"EUR"})} (heures supplémentaires majorées à 25 %). Hors indemnités et cotisations.`
     : "Ajoute éventuellement ton taux horaire brut dans Réglages pour afficher une estimation indicative.";
 
+  // Sur l’accueil, ne montrer que les journées de la période de paie en cours.
+  // L’historique complet reste disponible dans l’onglet « Pointages ».
   const sorted = [...entries].sort((a,b) => b.date.localeCompare(a.date));
+  const recentPeriodEntries = [...list].sort((a,b) => b.date.localeCompare(a.date));
 
   $("recent-list").innerHTML =
-    sorted.slice(0,3).map(entryHTML).join("") ||
-    '<p class="hint">Aucune journée enregistrée pour le moment.</p>';
+    recentPeriodEntries.slice(0,3).map(entryHTML).join("") ||
+    '<p class="hint">Aucun pointage enregistré depuis le début de la période en cours.</p>';
 
   $("all-entries").innerHTML =
     sorted.map(entryHTML).join("") ||
