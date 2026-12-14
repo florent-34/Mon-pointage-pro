@@ -162,7 +162,7 @@ function render(){
   }
 
   $("month-label").textContent = period
-    ? `Période VALGO : ${fmtShort(period.start || "2026-01-01")} – ${fmtShort(period.end)} ${new Date(period.end + "T12:00:00").getFullYear()}`
+    ? `Période VALGO : ${new Date((period.start || "2026-01-01") + "T12:00:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"short", year:"numeric"})} – ${new Date(period.end + "T12:00:00").toLocaleDateString("fr-FR", {day:"2-digit", month:"short", year:"numeric"})}`
     : "Aucune période de paie définie pour cette date";
 
   $("sum-hours").textContent = hrs.toLocaleString("fr-FR") + " h";
